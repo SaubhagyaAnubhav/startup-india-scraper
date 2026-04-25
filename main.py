@@ -9,7 +9,7 @@ with open('config.json', 'r') as f:
     CONFIG = json.load(f)
 
 def main():
-    print("Starting GemEdge B2G Scraper")
+    print("Starting Startup India Scraper")
     
     # Collect data from the website
     raw_data = scrape()

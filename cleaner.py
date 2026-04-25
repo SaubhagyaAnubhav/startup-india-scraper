@@ -3,25 +3,25 @@ def clean_data(raw_data):
     cleaned_data = []
 
     for row in raw_data:
-        # Step 1: Normalize all blank/None values to "N/A" across every field
+        ## Fill blank values with "N/A"
         for key in row:
             if row[key] is None or str(row[key]).strip() == "":
                 row[key] = "N/A"
 
-        # Step 2: Skip rows with no startup name
+        # Ignore rows without a startup name
         if row.get("startup_name") == "N/A":
             continue
 
-        # Step 3: Clean startup name (remove accidental prefixes, apply title case)
+        # Fix the startup name format
         if row["startup_name"].startswith("Company Name "):
             row["startup_name"] = row["startup_name"].replace("Company Name ", "").strip()
         row["startup_name"] = row["startup_name"].title()
 
-        # Step 4: Clean city (remove trailing commas)
+        # Clean the city name by removing extra commas
         if row.get("city") and row["city"] != "N/A":
             row["city"] = row["city"].replace(",", "").strip()
 
-        # Step 5: Clean website (identify fake URLs, emails, company-name placeholders)
+        # Clean website links
         if row.get("website") and row["website"] != "N/A":
             web_lower = row["website"].lower().replace(" ", "").strip()
             is_invalid = False
@@ -35,16 +35,16 @@ def clean_data(raw_data):
 
             row["website"] = "N/A" if is_invalid else web_lower
 
-        # Step 6: Clean description (collapse newlines, truncate to 150 chars)
+        # Clean description
         if row.get("description") and row["description"] != "N/A":
             clean_text = row["description"].replace("\n", " ").strip()
             row["description"] = (clean_text[:147] + "...") if len(clean_text) > 150 else clean_text
 
-        # Step 7: Normalize industry casing
+        # Fix industry name format
         if row.get("industry") and row["industry"] != "N/A":
             row["industry"] = row["industry"].title()
 
-        # Step 8: Clean active_years (strip "Years"/"Year", guard empty result)
+        # Clean active years
         if row.get("active_years") and row["active_years"] != "N/A":
             cleaned_years = row["active_years"].replace("Years", "").replace("Year", "").strip()
             row["active_years"] = cleaned_years if cleaned_years else "N/A"

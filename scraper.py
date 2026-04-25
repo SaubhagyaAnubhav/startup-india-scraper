@@ -5,12 +5,12 @@ import pathlib
 from datetime import datetime
 from playwright.sync_api import sync_playwright
 
-# Load config relative to this file so it works from any working directory
+# Load config from the same folder as this file
 CONFIG_PATH = pathlib.Path(__file__).parent / "config.json"
 with open(CONFIG_PATH) as f:
     CONFIG = json.load(f)
 
-# All failed profile URLs are appended to this log file for review
+# Save failed profile links here
 LOG_PATH = pathlib.Path(__file__).parent / "failed_profiles.log"
 
 
@@ -22,12 +22,11 @@ def scrape():
         context = browser.new_context(user_agent=CONFIG['user_agent'])
         page = context.new_page()
 
-        # ── Phase 1: Listing pages ───────────────────────────────────────────
         for page_num in range(CONFIG['target_pages']):
             url = CONFIG['search_url_template'].format(page_num)
             print(f"Scraping page {page_num + 1}/{CONFIG['target_pages']}...")
 
-            # Retry loop with exponential backoff (up to 3 attempts)
+            # Try again up to 3 times
             loaded = False
             for attempt in range(3):
                 try:
@@ -37,7 +36,7 @@ def scrape():
                     break
                 except Exception as e:
                     if attempt < 2:
-                        wait = 2 ** attempt  # 1s then 2s
+                        wait = 2 ** attempt  
                         print(f"  Retry {attempt + 2}/3 after {wait}s... ({e})")
                         time.sleep(wait)
                     else:
@@ -65,8 +64,7 @@ def scrape():
                     "joined_date": "N/A",
                     "website": "N/A",
                     "profile_link": "N/A",
-                    "source_page": url,
-                    "scraped_at": datetime.now().isoformat()
+                    "source_page": url
                 }
 
                 try: startup_data["startup_name"] = card.locator(CONFIG['selectors']['startup_name']).inner_text(timeout=1000).strip()
@@ -96,7 +94,6 @@ def scrape():
             print(f"Waiting {delay:.2f} seconds to avoid detection...")
             time.sleep(delay)
 
-        # ── Phase 2: Detail/profile pages ────────────────────────────────────
         print(f"Phase 2: Visiting {len(raw_startups)} profile pages for detailed extraction...")
         for idx, startup in enumerate(raw_startups):
             if startup["profile_link"] == "N/A":
@@ -128,7 +125,7 @@ def scrape():
                         startup["website"] = href
                 except Exception: pass
 
-                # Primary active_years selector with fallback chain
+                # Find active years
                 try: startup["active_years"] = page.locator("p.numberofyears").first.inner_text(timeout=2000).strip()
                 except Exception: pass
                 if startup["active_years"] in ("N/A", ""):
